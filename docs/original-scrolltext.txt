@@ -1,0 +1,17 @@
+The Young Ones presents Vampire's Empire trainer version!!
+
+Intro coded by Fenzie and music by The Black Adder.
+
+The game was originally cracked by Unit A...
+Trainer version by Roach and The Young Ones, 19.03-88.
+
+If you want to take part of The Young Ones' demo contest,
+call [historical telephone number omitted] or read the
+scrolltext of our Music Mix.
+
+The greetings goes to our friends:
+Bamiga Sector One, Northern Lights, M.E.S, Defjam, Roach,
+Lorien, Tetragon, X-Men and TTA.
+
+The original text also contains invisible scroll speed
+and distortion commands, preserved in assets/scrolltext.txt.

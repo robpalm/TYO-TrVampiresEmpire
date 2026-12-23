@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "original": {
+    "path": "original/TYO-TrVampiresEmpire",
+    "sha256": "f72b702fe2b8a1d00024376e99ca3c175bae226f3d500518ac4603d53bd3fc11"
+  },
+  "title": "Vampire's Empire Trainer Intro",
+  "group": "The Young Ones",
+  "year": 1988,
+  "release_date": "1988-03-19",
+  "description": "Vampire's Empire trainer intro by The Young Ones, with Copper gradients, animated hardware sprites, wave scroller and Soundtracker music, 19 March 1988.",
+  "topics": [
+    "amiga",
+    "demoscene",
+    "amiga-assembly",
+    "68000",
+    "retrocomputing",
+    "reverse-engineering",
+    "cracktro",
+    "soundtracker"
+  ]
+}
