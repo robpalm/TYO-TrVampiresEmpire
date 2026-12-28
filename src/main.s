@@ -128,10 +128,10 @@ ScrollSpeed: ds.b 1
 WaveCursor: ds.l 1
 WaveSelection: ds.l 1
 RandomState: ds.w 1
-SpriteYFlags: ds.b 8
-SpriteXFlags: ds.b 8
-SpriteYCursor: ds.l 8
-SpriteXCursor: ds.l 8
+DirectorSpriteYOffset: ds.w 1
+DirectorSpriteXOffset: ds.w 1
+WaveHistory: ds.b 29
+WaveHalf: ds.b 1
 AudioPort: ds.b 34
 AudioIO: ds.b 68
 

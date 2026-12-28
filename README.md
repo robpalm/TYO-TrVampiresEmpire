@@ -25,6 +25,43 @@ The intro reveals a large The Young Ones logo using a randomized dissolve. Its g
 
 The scroll speed is deliberately variable: the original scroller increases or decreases the number of one-pixel shifts per PAL frame using in-band control commands. The letter commands select five different horizontal wave sequences. Left click returns to AmigaDOS.
 
+## Director's Cut experiment (2026)
+
+This branch retains the original artwork, music, text and effect design, while
+making the two animated elements calmer. Original and Refined on `main`
+remain unchanged.
+
+- **Sprites:** the historical byte-delta trajectories are reconstructed and
+  resampled at a 3:2 ratio with clamped cyclic cubic interpolation, without
+  changing their amplitudes or phase offsets. The vertical cycle now takes
+  90 rather than 60 PAL fields (1.8 s), and the horizontal cycle 108 rather than
+  72 fields (2.16 s). Peak displacement drops from eight to six low-resolution
+  pixels per field. Writing the HSTART low bit as well as the upper eight
+  bits gives one-pixel rather than two-pixel horizontal resolution. The
+  eight hardware sprites and their original 16×16 images are unchanged.
+- **Sprite palette:** the original deep blue ($00F) from the scrolltext replaces
+  saturated red ($F00) in the four sprite outline colour registers. White fills
+  remain unchanged, contrasting with the warm logo gradients.
+- **Scroll wave:** the original 29-row fine-shift history propagates one row
+  every two PAL fields, instead of every field. Between those integer-row
+  states, 50 Hz interpolated BPLCON1 values keep the motion fluid. All five
+  original wave tables and the in-band wave-selection commands are retained.
+- **Text speed:** one pixel less per PAL field (with a minimum of one) than the
+  original commanded speed. The original 3–7 pixel/field range becomes 2–6;
+  '<' and '>' still change the internal original speed state identically.
+  The text itself is unchanged. One extra pixel of character advance gives
+  at least two blank pixels between the visible glyphs in the original text,
+  without changing the font. The modelled first loop is 4,336 fields
+  (86.72 s), rather than 3,212 (64.24 s).
+
+A500 captures of 180 consecutive fields show continuously moving text with
+no held frames in the sampled portion. The generated sprite table can be
+regenerated with `python3 tools/generate-directors-motion.py` or checked with
+`--check`. The original archives and recovered artwork/music are unchanged.
+All 33 regression tests pass; the final A500 direct build returns to DOS after
+100 emulated seconds and the A1000/512 KiB ADF returns to the identical DOS
+1.2 screen as Refined.
+
 ## Technical challenges
 
 The original SABB loader expands 241,664 bytes to fixed Chip RAM addresses $3f000–$79fff, entering at $5d000. It uses absolute pointers for the source and working graphics, Copperlist, sprites, replay routines, instruments and the scrolltext. It modifies the level-three interrupt vector and uses CIA-A timer B for the reveal effect.

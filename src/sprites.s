@@ -3,111 +3,50 @@
 InitSprites:
         lea SpriteRecords,a0
         lea SpriteInitialPositions(pc),a1
-        lea SpriteYCursor,a2
-        lea SpriteXCursor,a3
-        lea SpriteYFlags,a4
-        lea SpriteXFlags,a5
-        lea SpriteYMotion+14(pc),a6
-        lea SpriteXMotion+14(pc),a1
-        moveq #7,d0
-.init:
-        move.l a6,(a2)+
-        move.l a1,(a3)+
-        subq.l #2,a6
-        subq.l #2,a1
-        clr.b (a4)+
-        clr.b (a5)+
-        dbra d0,.init
-        lea SpriteInitialPositions(pc),a1
         moveq #7,d0
 .pos:
         move.l (a1)+,(a0)
         lea 72(a0),a0
         dbra d0,.pos
+        move.w #DirectorSpriteYStride,DirectorSpriteYOffset
+        move.w #DirectorSpriteXStride,DirectorSpriteXOffset
         rts
 
+; Two separately resampled cyclic trajectories, retaining the original
+; stagger and amplitude. Use both horizontal position bits for 1px motion.
 TickSprites:
-        bsr.w TickSpritesY
-        bsr.w TickSpritesY
-        bsr.w TickSpritesX
-        rts
-
-TickSpritesY:
         lea SpriteRecords,a0
-        lea SpriteYFlags,a3
-        lea SpriteYCursor,a2
-        move.l a3,a4
+        lea DirectorSpriteYTable(pc),a1
+        lea DirectorSpriteXTable(pc),a2
+        move.w DirectorSpriteYOffset,d2
+        adda.w d2,a1
+        move.w DirectorSpriteXOffset,d3
+        adda.w d3,a2
         moveq #7,d0
 .loop:
-        move.l (a2),a1
-        btst #5,SpriteYFlags
-        bne.s .advance
-        btst #2,(a4)
-        beq.s .read
-.advance:
-        addq.l #1,a1
-.read:
-        move.b (a1),d1
-        btst #1,(a3)
-        beq.s .positive
-        sub.b d1,(a0)
-        btst #5,SpriteYFlags
-        bne.s .phase
-        sub.b d1,2(a0)
-        bra.s .phase
-.positive:
-        add.b d1,(a0)
-        btst #5,SpriteYFlags
-        bne.s .phase
-        add.b d1,2(a0)
-.phase:
-        cmpi.b #$ff,(a1)
-        bne.s .store
-        lea SpriteYMotion(pc),a1
-        bchg #1,(a3)
-.store:
-        move.l a1,(a2)+
+        move.b (a1)+,d1
+        move.b d1,(a0)
+        addi.b #16,d1
+        move.b d1,2(a0)
+        move.b (a2)+,1(a0)
+        move.b (a2)+,3(a0)
         lea 72(a0),a0
-        addq.l #1,a3
         dbra d0,.loop
-        bchg #2,(a4)
+        addi.w #DirectorSpriteYStride,d2
+        cmpi.w #DirectorSpriteYEnd-DirectorSpriteYTable,d2
+        bne.s .saveY
+        moveq #0,d2
+.saveY:
+        move.w d2,DirectorSpriteYOffset
+        addi.w #DirectorSpriteXStride,d3
+        cmpi.w #DirectorSpriteXEnd-DirectorSpriteXTable,d3
+        bne.s .saveX
+        moveq #0,d3
+.saveX:
+        move.w d3,DirectorSpriteXOffset
         rts
 
-TickSpritesX:
-        lea SpriteRecords,a0
-        lea SpriteXFlags,a3
-        lea SpriteXCursor,a2
-        move.l a3,a4
-        moveq #7,d0
-.loop:
-        move.l (a2),a1
-        btst #5,SpriteXFlags
-        bne.s .advance
-        btst #2,(a4)
-        beq.s .read
-.advance:
-        addq.l #1,a1
-.read:
-        move.b (a1),d1
-        btst #1,(a3)
-        beq.s .positive
-        sub.b d1,1(a0)
-        bra.s .phase
-.positive:
-        add.b d1,1(a0)
-.phase:
-        cmpi.b #$ff,(a1)
-        bne.s .store
-        lea SpriteXMotion(pc),a1
-        bchg #1,(a3)
-.store:
-        move.l a1,(a2)+
-        lea 72(a0),a0
-        addq.l #1,a3
-        dbra d0,.loop
-        bchg #2,(a4)
-        rts
-
+; Original positions and byte-delta tables remain the generator's input.
 SpriteInitialPositions:
         dc.l $8fb49f00,$7fac8f00,$6f9c7f00,$5f8c6f00
         dc.l $537c6300,$49705900,$41665100,$3d624d00
@@ -120,3 +59,6 @@ SpriteXMotion:
         dc.b $00,$01,$02,$02,$03,$03,$03,$04,$04,$04,$04,$03,$03,$03,$02,$02
         dc.b $01,$00,$ff,$ff
         even
+
+DirectorSpriteMotionEnd:
+        include "src/director-motion.i"

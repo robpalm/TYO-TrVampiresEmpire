@@ -89,6 +89,15 @@ PrepareDisplay:
         move.b #3,ScrollSpeed
         move.l #WaveC,WaveCursor
         move.l #WaveC,WaveSelection
+        ; Capture the initial fine-shift ramp into un-interpolated history.
+        lea CopperProgram+(CopperHeadEnd-CopperHead)+190*12+(CopperMiddleEnd-CopperMiddle)+3,a0
+        lea WaveHistory,a1
+        moveq #28,d0
+.captureWave:
+        move.b (a0),(a1)+
+        lea 12(a0),a0
+        dbra d0,.captureWave
+        clr.b WaveHalf
         rts
 
 CopperPointer:
@@ -108,6 +117,10 @@ TickScroller:
         move.w #1,BLTDMOD
         moveq #0,d6
         move.b ScrollSpeed,d5
+        ; One notch slower without changing the historical command state.
+        cmpi.b #1,d5
+        bls.s .step
+        subq.b #1,d5
 .step:
         move.w #$f9f0,BLTCON0
         move.l #ScrollPlaneA,BLTAPTH
@@ -170,6 +183,8 @@ InsertGlyph:
         sub.w #32,d0
         lea GlyphWidths(pc),a5
         move.b 0(a5,d0.w),ScrollWidth
+        ; Add one low-resolution pixel of tracking; keep the original glyphs.
+        addq.b #1,ScrollWidth
         divu #10,d0
         moveq #0,d1
         move.w d0,d1
@@ -222,21 +237,56 @@ CopyGlyph:
         dbra d1,.rows
         rts
 
+; Propagate the original wave through the 29 rows at half speed.
+; Every intervening PAL field interpolates between adjacent integer-row
+; states rather than simply holding the previous image.
 TickScrollWave:
-        lea CopperProgram+(CopperHeadEnd-CopperHead)+190*12+(CopperMiddleEnd-CopperMiddle),a0
-        lea 27*12(a0),a1
-        moveq #27,d0
-.shift:
-        move.b 3(a1),15(a1)
-        lea -12(a1),a1
-        dbra d0,.shift
+        lea CopperProgram+(CopperHeadEnd-CopperHead)+190*12+(CopperMiddleEnd-CopperMiddle)+3,a0
+        lea WaveHistory,a2
+        tst.b WaveHalf
+        bne.s .advance
         move.l WaveCursor,a1
-        move.b (a1)+,3(a0)
+        moveq #0,d2
+        move.b (a1),d2
+        andi.w #15,d2
+        moveq #28,d0
+.interpolate:
+        moveq #0,d1
+        move.b (a2)+,d1
+        move.w d1,d3
+        andi.w #15,d1
+        add.w d2,d1
+        addq.w #1,d1
+        lsr.w #1,d1
+        move.b d1,d2
+        lsl.b #4,d1
+        or.b d2,d1
+        move.b d1,(a0)
+        lea 12(a0),a0
+        move.w d3,d2
+        andi.w #15,d2
+        dbra d0,.interpolate
+        move.b #1,WaveHalf
+        rts
+.advance:
+        clr.b WaveHalf
+        lea 29(a2),a1
+        moveq #27,d0
+.shiftHistory:
+        move.b -2(a1),-(a1)
+        dbra d0,.shiftHistory
+        move.l WaveCursor,a1
+        move.b (a1)+,(a2)
         cmpi.b #$0f,(a1)
         bne.s .continue
         move.l WaveSelection,a1
 .continue:
         move.l a1,WaveCursor
+        moveq #28,d0
+.render:
+        move.b (a2)+,(a0)
+        lea 12(a0),a0
+        dbra d0,.render
         rts
 
 WaitBlitter:
@@ -379,16 +429,16 @@ SpritePointers:
         dc.w $013c,$0000
         dc.w $013e,$0000
         dc.w $01a2,$0fff
-        dc.w $01a4,$0f00
+        dc.w $01a4,$000f
         dc.w $01a6,$0fff
         dc.w $01aa,$0fff
-        dc.w $01ac,$0f00
+        dc.w $01ac,$000f
         dc.w $01ae,$0fff
         dc.w $01b2,$0fff
-        dc.w $01b4,$0f00
+        dc.w $01b4,$000f
         dc.w $01b6,$0fff
         dc.w $01ba,$0fff
-        dc.w $01bc,$0f00
+        dc.w $01bc,$000f
         dc.w $01be,$0fff
 CopperHeadEnd:
 CopperMiddle:
